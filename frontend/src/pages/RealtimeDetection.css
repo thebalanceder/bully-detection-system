@@ -1,0 +1,67 @@
+.realtime-detection {
+  padding: 24px;
+  background: #f0f2f5;
+  min-height: calc(100vh - 64px);
+}
+
+.video-panel .ant-card-body {
+  padding: 16px;
+}
+
+.video-container {
+  position: relative;
+  width: 100%;
+  background: #000;
+  border-radius: 4px;
+  overflow: hidden;
+  min-height: 480px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.video-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.video-placeholder {
+  position: absolute;
+  color: #fff;
+  font-size: 18px;
+}
+
+.control-panel .ant-card-body {
+  padding: 24px;
+}
+
+.alert-panel .ant-card-body {
+  padding: 16px;
+}
+
+.alert-item {
+  border-bottom: 1px solid #f0f0f0;
+  padding: 12px 0;
+  transition: background-color 0.3s;
+}
+
+.alert-item:hover {
+  background-color: #fafafa;
+}
+
+.alert-item:first-child {
+  border-top: 2px solid #ff4d4f;
+  background-color: #fff2f0;
+}
+
+/* 响应式布局 */
+@media (max-width: 1200px) {
+  .realtime-detection .ant-col {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+
+
