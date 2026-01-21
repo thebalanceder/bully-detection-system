@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Button, Slider, List, Tag, Space, message, Row, Col, Typography, Input, Switch, Radio } from 'antd';
+import { Card, Button, Slider, List, Tag, Space, message, Row, Col, Typography, Input, Radio, Progress, Divider } from 'antd';
 import { PlayCircleOutlined, PauseCircleOutlined, WarningOutlined, SettingOutlined, VideoCameraOutlined, FileOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
@@ -17,8 +17,10 @@ const RealtimeDetection = () => {
   const [frameIdx, setFrameIdx] = useState(0);
   const [videoSource, setVideoSource] = useState('0'); // 默认摄像头
   const [useVideoFile, setUseVideoFile] = useState(false); // 是否使用视频文件
+  const [latestRisk, setLatestRisk] = useState(null); // 来自主WS的risk_update
   const canvasRef = useRef(null);
   const wsRef = useRef(null);
+  const mainWsRef = useRef(null);
   const frameUpdateIntervalRef = useRef(null);
   const replayVideoRef = useRef(null);
   const isDetectingRef = useRef(false);
@@ -31,11 +33,21 @@ const RealtimeDetection = () => {
       if (wsRef.current) {
         wsRef.current.close();
       }
+      if (mainWsRef.current) {
+        mainWsRef.current.close();
+      }
       if (frameUpdateIntervalRef.current) {
         clearInterval(frameUpdateIntervalRef.current);
       }
     };
   }, []);
+
+  // token就绪后再连接主WebSocket
+  useEffect(() => {
+    if (!token) return;
+    connectMainWebSocket();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   useEffect(() => {
     isDetectingRef.current = isDetecting;
@@ -143,6 +155,40 @@ const RealtimeDetection = () => {
     };
     
     wsRef.current = ws;
+  };
+
+  // 连接到主WebSocket（接收risk_update/new_alert等）
+  const connectMainWebSocket = () => {
+    if (mainWsRef.current || !token) return;
+    const wsUrl = `ws://localhost:8000/ws?token=${token}`;
+    const ws = new WebSocket(wsUrl);
+
+    ws.onopen = () => {
+      console.log('主WebSocket连接已建立');
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type === 'risk_update') {
+          // 这里先简单保留最新一条；后续可按device_id做缓存/趋势图
+          setLatestRisk(data);
+        }
+      } catch (e) {
+        // ignore
+      }
+    };
+
+    ws.onerror = (error) => {
+      console.error('主WebSocket错误:', error);
+    };
+
+    ws.onclose = () => {
+      console.log('主WebSocket连接已关闭');
+      mainWsRef.current = null;
+    };
+
+    mainWsRef.current = ws;
   };
 
   // 开始轮询获取帧（作为备用方案）
@@ -309,6 +355,54 @@ const RealtimeDetection = () => {
           {/* 核心控制台 */}
           <Card title="核心控制台" className="control-panel" style={{ marginTop: 16 }}>
             <Space direction="vertical" style={{ width: '100%' }} size="large">
+              {/* 多模态风险面板（来自 /api/multimodal/report 的 risk_update 推送） */}
+              <div>
+                <Text strong style={{ display: 'block', marginBottom: 8 }}>多模态风险（实时）</Text>
+                {latestRisk ? (
+                  <>
+                    <Space direction="vertical" style={{ width: '100%' }}>
+                      <Text type="secondary">
+                        设备: {latestRisk.device_id} ｜ 位置: {latestRisk.location}
+                      </Text>
+                      {Array.isArray(latestRisk.fusion) && latestRisk.fusion.length > 0 && (
+                        <Space size="small" wrap>
+                          {latestRisk.fusion.map((f, idx) => (
+                            <Tag
+                              key={`${f.event_type || 'unknown'}_${idx}`}
+                              color={f.decision === 'confirmed' ? 'red' : (f.decision === 'suspected' ? 'orange' : 'blue')}
+                            >
+                              {f.event_type}：{Math.round((f.confidence || 0) * 100)}%（{f.decision}）
+                            </Tag>
+                          ))}
+                        </Space>
+                      )}
+                      <Space size="large" wrap>
+                        <div style={{ width: 180 }}>
+                          <Text>物品风险分</Text>
+                          <Progress percent={Math.round((latestRisk.scores?.video_object || 0) * 100)} status="active" />
+                        </div>
+                        <div style={{ width: 180 }}>
+                          <Text>行为风险分</Text>
+                          <Progress percent={Math.round((latestRisk.scores?.video_behavior || 0) * 100)} status="active" />
+                        </div>
+                        <div style={{ width: 180 }}>
+                          <Text>音频风险分</Text>
+                          <Progress percent={Math.round((latestRisk.scores?.audio || 0) * 100)} status="active" />
+                        </div>
+                      </Space>
+                      {Array.isArray(latestRisk.created_event_ids) && latestRisk.created_event_ids.length > 0 && (
+                        <Text type="secondary">
+                          已创建事件: {latestRisk.created_event_ids.join(', ')}
+                        </Text>
+                      )}
+                    </Space>
+                    <Divider style={{ margin: '12px 0' }} />
+                  </>
+                ) : (
+                  <Text type="secondary">暂无多模态风险推送（等待模型上报）</Text>
+                )}
+              </div>
+
               {/* 视频源选择 */}
               <div>
                 <Text strong style={{ display: 'block', marginBottom: 8 }}>视频源:</Text>

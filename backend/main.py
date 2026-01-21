@@ -21,7 +21,7 @@ app.add_middleware(
 )
 
 # 导入路由
-from app.api import auth, events, dashboard, websocket_router, comments, realtime_detection
+from app.api import auth, events, dashboard, websocket_router, comments, realtime_detection, sensors, multimodal
 
 # 包含路由
 app.include_router(auth.router, prefix="/api/auth")
@@ -30,6 +30,8 @@ app.include_router(dashboard.router, prefix="/api")
 app.include_router(comments.router, prefix="/api")
 app.include_router(websocket_router.router)
 app.include_router(realtime_detection.router, prefix="/api")
+app.include_router(sensors.router, prefix="/api")
+app.include_router(multimodal.router, prefix="/api")
 
 # 可选导入摄像头测试路由（如果文件存在）
 try:

@@ -49,7 +49,7 @@ async def receive_alert(
         video_urls=alert.video_urls or [],
         audio_urls=alert.audio_urls or [],
         video_segments=alert.video_segments or {},
-        metadata=alert.metadata or {},
+        event_metadata=alert.metadata or {},
         status=EventStatus.PENDING,
         priority=int(alert.confidence * 10)  # 根据置信度设置优先级
     )

@@ -37,8 +37,6 @@ def get_current_user_from_token_ws(token: str) -> User:
 @router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket, token: str = Query(...)):
     """WebSocket连接端点"""
-    await websocket.accept()
-    
     # 验证token并获取用户
     user = get_current_user_from_token_ws(token)
     

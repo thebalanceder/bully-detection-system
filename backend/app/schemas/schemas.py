@@ -2,7 +2,7 @@
 Pydantic模型定义（API请求/响应模式）
 """
 from pydantic import BaseModel, EmailStr, Field
-from typing import Optional, List, Dict
+from typing import Optional, List, Dict, Any
 from datetime import datetime
 from app.models.models import EventStatus, EventType, UserRole
 
@@ -176,4 +176,77 @@ class AuditLogResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+# ========== 传感器相关 ==========
+class SensorReport(BaseModel):
+    device_id: str
+    location: Optional[str] = None
+    temp: Optional[float] = None
+    smoke: Optional[float] = None
+    sound: Optional[float] = None
+    fire_risk: int = Field(0, ge=0, le=1)
+    violence_risk: int = Field(0, ge=0, le=1)
+    fall_risk: int = Field(0, ge=0, le=1)
+    timestamp: Optional[datetime] = None
+
+
+class SensorStateResponse(BaseModel):
+    device_id: str
+    location: str
+    temp: Optional[float] = None
+    smoke: Optional[float] = None
+    sound: Optional[float] = None
+    fire_risk: int
+    violence_risk: int
+    fall_risk: int
+    updated_at: datetime
+
+
+# ========== 多模态风险相关 ==========
+class MultimodalScores(BaseModel):
+    """三路模型的风险分（0~1）。缺失可不传。"""
+    video_object: Optional[float] = Field(None, ge=0, le=1, description="YOLO(物品)风险分")
+    video_behavior: Optional[float] = Field(None, ge=0, le=1, description="I3D(行为)风险分")
+    audio: Optional[float] = Field(None, ge=0, le=1, description="VGGish(音频)风险分")
+
+
+class MultimodalEvidence(BaseModel):
+    """可选证据信息（用于研判/追溯）。"""
+    video_urls: Optional[List[str]] = []
+    audio_urls: Optional[List[str]] = []
+    objects: Optional[List[str]] = Field(default_factory=list, description="风险物品标签/名称列表")
+    behavior: Optional[str] = Field(None, description="行为标签/名称")
+    audio_event: Optional[str] = Field(None, description="音频事件标签/名称")
+    extra: Optional[Dict[str, Any]] = Field(default_factory=dict, description="其他原始输出/诊断信息")
+
+
+class MultimodalRiskReport(BaseModel):
+    """模型进程/终端上报多模态风险分。"""
+    device_id: str
+    location: Optional[str] = None
+    timestamp: Optional[datetime] = None
+    # 目标事件类型：允许一次上报触发多个事件（如火灾+暴力）
+    event_types: List[EventType] = Field(default_factory=list, description="本次上报关联的事件类型列表；为空则由系统按启发式推断")
+    scores: MultimodalScores
+    evidence: Optional[MultimodalEvidence] = None
+    # 是否直接落库创建事件（否则只推送risk_update用于看板/预警预热）
+    create_events: bool = True
+
+
+class FusionResult(BaseModel):
+    event_type: EventType
+    decision: str
+    confidence: float = Field(..., ge=0, le=1)
+    priority: int = Field(..., ge=1, le=10)
+    explain: Dict[str, Any] = Field(default_factory=dict)
+
+
+class MultimodalReportResponse(BaseModel):
+    message: str
+    device_id: str
+    location: str
+    timestamp: datetime
+    fusion: List[FusionResult]
+    created_event_ids: List[str] = Field(default_factory=list)
 

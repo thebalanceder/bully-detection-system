@@ -159,3 +159,55 @@ WebSocket连接
 - `subscribe`: 订阅房间 `{"type": "subscribe", "room": "location:教学楼"}`
 - `unsubscribe`: 取消订阅
 
+## 多模态风险接口（YOLO/I3D/VGGish → 融合 → 告警）
+
+### POST /api/multimodal/report
+模型进程/终端上报三路风险分（0~1），后端进行融合并：
+- 广播 `risk_update`（用于前端实时显示/看板）
+- 若满足条件则创建事件并广播 `new_alert`
+
+**鉴权：**
+- 推荐：携带登录 JWT（`Authorization: Bearer ...`）
+- 或配置环境变量 `MODEL_REPORT_API_KEY` 后，使用 query 参数 `api_key` 上报
+
+**请求体示例：**
+```json
+{
+  "device_id": "edge_001",
+  "location": "教学楼3层走廊A",
+  "timestamp": "2026-01-21T10:20:30+08:00",
+  "event_types": ["火灾", "肢体冲突"],
+  "scores": {
+    "video_object": 0.82,
+    "video_behavior": 0.67,
+    "audio": 0.55
+  },
+  "evidence": {
+    "video_urls": ["http://edge.local/clip/123.mp4"],
+    "audio_urls": ["http://edge.local/clip/123.wav"],
+    "objects": ["smoke", "flame"],
+    "behavior": "fighting",
+    "audio_event": "scream",
+    "extra": {"model_versions": {"yolo": "v1", "i3d": "v2", "vggish": "v1"}}
+  },
+  "create_events": true
+}
+```
+
+**WebSocket 推送：risk_update**
+```json
+{
+  "type": "risk_update",
+  "device_id": "edge_001",
+  "location": "教学楼3层走廊A",
+  "timestamp": "2026-01-21T02:20:30.000000",
+  "scores": { "video_object": 0.82, "video_behavior": 0.67, "audio": 0.55 },
+  "fusion": [
+    { "event_type": "火灾", "decision": "confirmed", "confidence": 0.88, "priority": 10 },
+    { "event_type": "肢体冲突", "decision": "suspected", "confidence": 0.66, "priority": 8 }
+  ],
+  "sensor": null,
+  "created_event_ids": ["mm_edge_001_FIRE_20260121102030"]
+}
+```
+

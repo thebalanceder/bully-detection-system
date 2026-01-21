@@ -17,6 +17,8 @@ from app.models.models import Event, EventType, EventStatus
 from app.security.auth import get_current_user
 from app.models.models import User
 from app.services.realtime_detection_service import get_detection_service
+from app.services.sensor_state_service import get_sensor_state_service
+from app.services.fusion_service import fuse_risk
 from app.websocket.connection_manager import manager
 import base64
 
@@ -191,7 +193,7 @@ async def simulate_alert(
             video_urls=[],
             audio_urls=[],
             video_segments={},
-            metadata={"simulated": True, "behavior_type": alert['behavior_type']},
+            event_metadata={"simulated": True, "behavior_type": alert['behavior_type']},
             status=EventStatus.PENDING,
             priority=int(alert['confidence'] * 10),
             created_by=current_user.id
@@ -239,22 +241,34 @@ async def upload_alert(
         if isinstance(location_value, (list, dict)):
             location_value = json.dumps(location_value, ensure_ascii=False)
 
+        device_id = alert_data.get('device_id')
+        sensor_service = get_sensor_state_service()
+        sensor_state = sensor_service.get_state(device_id) if device_id else sensor_service.get_latest_state()
+
+        fusion = fuse_risk(
+            event_type=EventType.PHYSICAL_CONFLICT,
+            model_confidence=alert_data.get('confidence', 0.5),
+            sensor_state=sensor_state,
+        )
+
         event = Event(
             event_id=event_id,
             occurred_at=datetime.fromisoformat(alert_data.get('timestamp', datetime.now().isoformat())),
             location=location_value if location_value else '未知区域',
             event_type=EventType.PHYSICAL_CONFLICT,
-            confidence=alert_data.get('confidence', 0.5),
+            confidence=fusion["confidence"],
             video_urls=alert_data.get('video_urls', []),
             audio_urls=alert_data.get('audio_urls', []),
             video_segments=alert_data.get('video_segments', {}),
-            metadata={
+            event_metadata={
                 "behavior_type": alert_data.get('behavior_type', 'fighting'),
                 "frame_idx": alert_data.get('frame_idx', 0),
-                "detection_box": alert_data.get('location', [])
+                "detection_box": alert_data.get('location', []),
+                "sensor": sensor_state.to_dict() if sensor_state else None,
+                "fusion": fusion
             },
             status=EventStatus.PENDING,
-            priority=int(alert_data.get('confidence', 0.5) * 10),
+            priority=fusion["priority"],
             created_by=current_user.id
         )
         

@@ -20,6 +20,9 @@ class EventStatus(str, enum.Enum):
 
 class EventType(str, enum.Enum):
     """预警类型枚举"""
+    FIRE = "火灾"
+    FALL = "跌倒"
+    DANGEROUS_OBJECT = "危险物品"
     PHYSICAL_CONFLICT = "肢体冲突"
     ABNORMAL_GATHERING = "异常聚集"
     VERBAL_BULLYING = "言语欺凌"
