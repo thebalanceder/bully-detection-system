@@ -15,9 +15,9 @@ const RealtimeDetection = () => {
   const [currentFrame, setCurrentFrame] = useState(null);
   const [detectionResult, setDetectionResult] = useState(null);
   const [frameIdx, setFrameIdx] = useState(0);
-  const [videoSource, setVideoSource] = useState('0'); // 默认摄像头
-  const [useVideoFile, setUseVideoFile] = useState(false); // 是否使用视频文件
-  const [latestRisk, setLatestRisk] = useState(null); // 来自主WS的risk_update
+  const [videoSource, setVideoSource] = useState('0'); // Default camera
+  const [useVideoFile, setUseVideoFile] = useState(false); // Whether to use video file
+  const [latestRisk, setLatestRisk] = useState(null); // Risk update from main WS
   const canvasRef = useRef(null);
   const wsRef = useRef(null);
   const mainWsRef = useRef(null);
@@ -25,11 +25,11 @@ const RealtimeDetection = () => {
   const replayVideoRef = useRef(null);
   const isDetectingRef = useRef(false);
 
-  // 初始化检测状态
+  // Initialize detection status
   useEffect(() => {
     checkDetectionStatus();
     return () => {
-      // 清理
+      // Cleanup
       if (wsRef.current) {
         wsRef.current.close();
       }
@@ -42,7 +42,7 @@ const RealtimeDetection = () => {
     };
   }, []);
 
-  // token就绪后再连接主WebSocket
+  // Connect to main WebSocket after token is ready
   useEffect(() => {
     if (!token) return;
     connectMainWebSocket();
@@ -53,13 +53,13 @@ const RealtimeDetection = () => {
     isDetectingRef.current = isDetecting;
   }, [isDetecting]);
 
-  // 当帧或结果更新时重绘，避免只绘制首帧
+  // Redraw when frame or result updates, avoid drawing only the first frame
   useEffect(() => {
     if (!currentFrame) return;
     drawDetections(detectionResult, currentFrame);
   }, [currentFrame, detectionResult, confidence, frameIdx]);
 
-  // 检查检测状态
+  // Check detection status
   const checkDetectionStatus = async () => {
     try {
       const response = await axios.get('/api/realtime/status', {
@@ -68,11 +68,11 @@ const RealtimeDetection = () => {
       setIsDetecting(response.data.is_active);
       setConfidence(response.data.confidence_threshold || 0.5);
     } catch (error) {
-      console.error('获取检测状态失败:', error);
+      console.error('Failed to get detection status:', error);
     }
   };
 
-  // 启动检测
+  // Start detection
   const startDetection = async () => {
     try {
       const source = useVideoFile ? videoSource : '0';
@@ -80,44 +80,44 @@ const RealtimeDetection = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
       setIsDetecting(true);
-      message.success(useVideoFile ? '视频检测已启动' : '摄像头检测已启动');
+      message.success(useVideoFile ? 'Video detection started' : 'Camera detection started');
       
-      // 连接到WebSocket
+      // Connect to WebSocket
       connectWebSocket();
       
-      // 开始轮询获取帧（作为备用方案）
+      // Start polling for frames (as fallback)
       startFramePolling();
     } catch (error) {
-      message.error('启动检测失败: ' + (error.response?.data?.detail || error.message));
+      message.error('Failed to start detection: ' + (error.response?.data?.detail || error.message));
     }
   };
 
-  // 停止检测
+  // Stop detection
   const stopDetection = async () => {
     try {
       await axios.post('/api/realtime/stop', {}, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setIsDetecting(false);
-      message.success('检测已停止');
+      message.success('Detection stopped');
       
-      // 断开WebSocket
+      // Disconnect WebSocket
       if (wsRef.current) {
         wsRef.current.close();
         wsRef.current = null;
       }
       
-      // 停止轮询
+      // Stop polling
       if (frameUpdateIntervalRef.current) {
         clearInterval(frameUpdateIntervalRef.current);
         frameUpdateIntervalRef.current = null;
       }
     } catch (error) {
-      message.error('停止检测失败: ' + (error.response?.data?.detail || error.message));
+      message.error('Failed to stop detection: ' + (error.response?.data?.detail || error.message));
     }
   };
 
-  // 连接到WebSocket
+  // Connect to WebSocket
   const connectWebSocket = () => {
     if (wsRef.current) return;
     
@@ -125,7 +125,7 @@ const RealtimeDetection = () => {
     const ws = new WebSocket(wsUrl);
     
     ws.onopen = () => {
-      console.log('WebSocket连接已建立');
+      console.log('WebSocket connection established');
     };
     
     ws.onmessage = (event) => {
@@ -136,7 +136,7 @@ const RealtimeDetection = () => {
         setDetectionResult(data.result);
         setFrameIdx(data.frame_idx ?? Date.now());
         
-        // 如果有警报，添加到警报列表
+        // If there are alerts, add to alert list
         if (data.result.alerts && data.result.alerts.length > 0) {
           addAlerts(data.result.alerts);
         }
@@ -146,32 +146,32 @@ const RealtimeDetection = () => {
     };
     
     ws.onerror = (error) => {
-      console.error('WebSocket错误:', error);
+      console.error('WebSocket error:', error);
     };
     
     ws.onclose = () => {
-      console.log('WebSocket连接已关闭');
+      console.log('WebSocket connection closed');
       wsRef.current = null;
     };
     
     wsRef.current = ws;
   };
 
-  // 连接到主WebSocket（接收risk_update/new_alert等）
+  // Connect to main WebSocket (receive risk_update/new_alert etc.)
   const connectMainWebSocket = () => {
     if (mainWsRef.current || !token) return;
     const wsUrl = `ws://localhost:8000/ws?token=${token}`;
     const ws = new WebSocket(wsUrl);
 
     ws.onopen = () => {
-      console.log('主WebSocket连接已建立');
+      console.log('Main WebSocket connection established');
     };
 
     ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
         if (data.type === 'risk_update') {
-          // 这里先简单保留最新一条；后续可按device_id做缓存/趋势图
+          // For now, simply keep the latest one; later can cache/trend by device_id
           setLatestRisk(data);
         }
       } catch (e) {
@@ -180,18 +180,18 @@ const RealtimeDetection = () => {
     };
 
     ws.onerror = (error) => {
-      console.error('主WebSocket错误:', error);
+      console.error('Main WebSocket error:', error);
     };
 
     ws.onclose = () => {
-      console.log('主WebSocket连接已关闭');
+      console.log('Main WebSocket connection closed');
       mainWsRef.current = null;
     };
 
     mainWsRef.current = ws;
   };
 
-  // 开始轮询获取帧（作为备用方案）
+  // Start polling for frames (as backup)
   const startFramePolling = () => {
     if (frameUpdateIntervalRef.current) {
       clearInterval(frameUpdateIntervalRef.current);

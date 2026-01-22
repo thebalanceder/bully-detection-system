@@ -1,148 +1,145 @@
-# 系统故障排查指南
+# System Troubleshooting Guide
 
-## 如果系统无法启动，请按以下步骤检查：
+## If the system fails to start, please check the following:
 
-### 1. 运行系统诊断脚本
+### 1. Run System Diagnostic Script
 
 ```bash
 cd bullying_prevention_system/backend
 python check_system.py
 ```
 
-这个脚本会检查：
-- Python版本和环境
-- 必要的Python包是否安装
-- 目录结构是否完整
-- 关键文件是否存在
-- 导入是否正常
-- 模型文件是否存在
+This script checks:
+- Python version and environment
+- Required Python packages
+- Directory structure integrity
+- Key file existence
+- Imports
+- Model file existence
 
-### 2. 检查后端启动
+### 2. Check Backend Startup
 
-#### 方法1: 直接运行main.py
+#### Method 1: Run main.py directly
 ```bash
 cd bullying_prevention_system/backend
 python main.py
 ```
 
-#### 方法2: 使用uvicorn
+#### Method 2: Use uvicorn
 ```bash
 cd bullying_prevention_system/backend
 uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-**查看错误信息：**
-- 如果出现导入错误，检查缺少哪个包
-- 如果出现语法错误，检查相应的Python文件
-- 如果出现数据库连接错误，检查数据库配置
+**Check Error Messages:**
+- Import Error: Check which package is missing.
+- Syntax Error: Check corresponding Python files.
+- Database Connection Error: Check database configuration.
 
-### 3. 检查前端启动
+### 3. Check Frontend Startup
 
 ```bash
 cd bullying_prevention_system/frontend
 npm start
 ```
 
-**常见前端问题：**
-- `Module not found`: 运行 `npm install` 重新安装依赖
-- 编译错误: 检查JavaScript/JSX语法错误
-- 端口占用: 检查3000端口是否被占用
+**Common Frontend Issues:**
+- `Module not found`: Run `npm install` to re-install dependencies.
+- Compile Error: Check JavaScript/JSX syntax.
+- Port Occupied: Check if port 3000 is occupied.
 
-### 4. 常见错误及解决方案
+### 4. Common Errors & Solutions
 
-#### 错误1: ModuleNotFoundError
-**问题**: 缺少Python包
-**解决**: 
+#### Error 1: ModuleNotFoundError
+**Issue**: Missing Python package.
+**Solution**: 
 ```bash
 pip install -r requirements.txt
 ```
 
-#### 错误2: ImportError
-**问题**: 导入路径错误或文件不存在
-**解决**: 
-- 检查文件路径是否正确
-- 检查`__init__.py`文件是否存在
-- 检查Python路径设置
+#### Error 2: ImportError
+**Issue**: Incorrect import path or file missing.
+**Solution**: 
+- Check file path correctness.
+- Check if `__init__.py` exists.
+- Check Python path settings.
 
-#### 错误3: 端口被占用
-**问题**: 8000或3000端口已被使用
-**解决**:
+#### Error 3: Port Occupied
+**Issue**: Port 8000 or 3000 is used.
+**Solution**:
 ```bash
-# Windows查看端口占用
+# Windows check port
 netstat -ano | findstr :8000
-# 结束进程
-taskkill /PID <进程ID> /F
+# Kill process
+taskkill /PID <PID> /F
 ```
 
-#### 错误4: 数据库连接错误
-**问题**: 数据库文件不存在或路径错误
-**解决**:
-- 检查数据库文件路径
-- 运行初始化脚本: `python init_database.py`
+#### Error 4: Database Connection Error
+**Issue**: Database file missing or path incorrect.
+**Solution**:
+- Check database file path.
+- Run initialization script: `python init_database.py`
 
-#### 错误5: 前端编译错误
-**问题**: JavaScript语法错误或缺少依赖
-**解决**:
+#### Error 5: Frontend Compile Error
+**Issue**: JS syntax error or missing dependency.
+**Solution**:
 ```bash
 cd frontend
 npm install
 npm start
 ```
 
-### 5. 快速恢复方案
+### 5. Rapid Recovery Plan
 
-如果所有方法都不行，可以尝试：
+If all methods fail, try:
 
-1. **恢复到最后工作的版本**:
-   - 检查git历史（如果有）
-   - 或者备份最近修改的文件
+1. **Revert to last working version**:
+   - Check git history.
+   - Or restore from backup.
 
-2. **最小化启动**:
-   - 注释掉新添加的路由
-   - 只保留基本功能
+2. **Minimal Startup**:
+   - Comment out newly added routes.
+   - Keep only basic features.
 
-3. **检查最近修改的文件**:
+3. **Check recently modified files**:
    - `backend/main.py`
    - `backend/app/api/realtime_detection.py`
    - `backend/app/services/realtime_detection_service.py`
    - `frontend/src/pages/RealtimeDetection.js`
 
-### 6. 获取详细错误信息
+### 6. Get Detailed Error Info
 
-**后端错误**:
+**Backend Error**:
 ```bash
 python main.py
-# 或者
+# Or
 uvicorn main:app --log-level debug
 ```
 
-**前端错误**:
-- 打开浏览器开发者工具 (F12)
-- 查看Console标签页的错误信息
-- 查看Network标签页的请求失败信息
+**Frontend Error**:
+- Open Browser DevTools (F12).
+- Check Console tab for errors.
+- Check Network tab for failed requests.
 
-### 7. 临时禁用新功能
+### 7. Temporarily Disable New Features
 
-如果实时检测功能导致问题，可以临时禁用：
+If Real-time Detection causes issues:
 
-在 `backend/main.py` 中注释掉：
+In `backend/main.py` comment out:
 ```python
 # app.include_router(realtime_detection.router, prefix="/api")
 ```
 
-在前端 `src/App.js` 中注释掉：
+In Frontend `src/App.js` comment out:
 ```javascript
 // import RealtimeDetection from './pages/RealtimeDetection';
 // <Route path="realtime" element={<RealtimeDetection />} />
 ```
 
-### 8. 联系支持
+### 8. Contact Support
 
-如果以上方法都无法解决问题，请提供：
-1. `check_system.py` 的输出
-2. 后端启动的错误日志
-3. 前端浏览器控制台的错误信息
-4. 最近做了什么修改
-
-
-
+If issues persist, please provide:
+1. Output of `check_system.py`.
+2. Backend startup error logs.
+3. Frontend browser console errors.
+4. Recent modifications made.

@@ -20,19 +20,19 @@ const ReviewPanel = () => {
   const { token } = useAuth();
   const playerRef = useRef(null);
 
-  // WebSocket连接
+  // WebSocket connection
   const { alerts } = useWebSocket(token);
 
-  // 获取待复核事件列表
+  // Get pending review events list
   const fetchEvents = async () => {
     setLoading(true);
     try {
-      const response = await getEvents({ status: '待处理' });
-      // 按优先级排序
+      const response = await getEvents({ status: 'pending' });
+      // Sort by priority
       const sortedEvents = response.data.sort((a, b) => b.priority - a.priority);
       setEvents(sortedEvents);
     } catch (error) {
-      message.error('获取事件列表失败');
+      message.error('Failed to get events list');
     } finally {
       setLoading(false);
     }
@@ -42,35 +42,35 @@ const ReviewPanel = () => {
     fetchEvents();
   }, []);
 
-  // 处理新预警
+  // Handle new alerts
   useEffect(() => {
     if (alerts.length > 0) {
       const latestAlert = alerts[alerts.length - 1];
-      message.warning(`新预警: ${latestAlert.location} - ${latestAlert.event_type}`, 5);
-      fetchEvents(); // 刷新事件列表
+      message.warning(`New alert: ${latestAlert.location} - ${latestAlert.event_type}`, 5);
+      fetchEvents(); // Refresh events list
     }
   }, [alerts]);
 
-  // 选择事件进行复核
+  // Select event for review
   const handleSelectEvent = (event) => {
     setSelectedEvent(event);
     setReviewResult('');
     setReviewNotes('');
   };
 
-  // 打开复核模态框
+  // Open review modal
   const handleReview = () => {
     if (!selectedEvent) {
-      message.warning('请先选择要复核的事件');
+      message.warning('Please select an event to review first');
       return;
     }
     setReviewModalVisible(true);
   };
 
-  // 提交复核结果
+  // Submit review result
   const handleSubmitReview = async () => {
     if (!reviewResult) {
-      message.warning('请选择复核结果');
+      message.warning('Please select review result');
       return;
     }
 
@@ -84,29 +84,29 @@ const ReviewPanel = () => {
           timestamp: new Date().toISOString()
         }
       });
-      message.success('复核成功');
+      message.success('Review successful');
       setReviewModalVisible(false);
       setSelectedEvent(null);
-      fetchEvents(); // 刷新列表
+      fetchEvents(); // Refresh list
     } catch (error) {
-      message.error('复核失败: ' + (error.response?.data?.detail || error.message));
+      message.error('Review failed: ' + (error.response?.data?.detail || error.message));
     }
   };
 
-  // 获取事件类型颜色
+  // Get event type color
   const getEventTypeColor = (type) => {
     const colors = {
-      '肢体冲突': 'red',
-      '异常聚集': 'orange',
-      '言语欺凌': 'volcano',
-      '网络欺凌': 'purple',
-      '孤立排挤': 'cyan',
-      '其他': 'default'
+      'Physical conflict': 'red',
+      'Abnormal gathering': 'orange',
+      'Verbal bullying': 'volcano',
+      'Cyber bullying': 'purple',
+      'Social isolation': 'cyan',
+      'Other': 'default'
     };
     return colors[type] || 'default';
   };
 
-  // 获取优先级颜色
+  // Get priority color
   const getPriorityColor = (priority) => {
     if (priority >= 8) return 'red';
     if (priority >= 5) return 'orange';
@@ -115,19 +115,19 @@ const ReviewPanel = () => {
 
   return (
     <div style={{ padding: '24px', display: 'flex', gap: '16px', height: 'calc(100vh - 64px)' }}>
-      {/* 左侧：事件列表 */}
+      {/* Left: Events list */}
       <Card
-        title="待复核事件"
+        title="Pending Review Events"
         style={{ width: '400px', overflowY: 'auto' }}
         extra={
           <Button size="small" onClick={fetchEvents}>
-            刷新
+            Refresh
           </Button>
         }
       >
         <Spin spinning={loading}>
           {events.length === 0 ? (
-            <Empty description="暂无待复核事件" />
+            <Empty description="No pending review events" />
           ) : (
             <List
               dataSource={events}
@@ -147,15 +147,15 @@ const ReviewPanel = () => {
                       <Space>
                         <Tag color={getEventTypeColor(event.event_type)}>{event.event_type}</Tag>
                         <Tag color={getPriorityColor(event.priority)}>
-                          优先级: {event.priority}
+                          Priority: {event.priority}
                         </Tag>
                       </Space>
                     }
                     description={
                       <div>
-                        <div>地点: {event.location}</div>
-                        <div>时间: {dayjs(event.occurred_at).format('YYYY-MM-DD HH:mm:ss')}</div>
-                        <div>置信度: {(event.confidence * 100).toFixed(1)}%</div>
+                        <div>Location: {event.location}</div>
+                        <div>Time: {dayjs(event.occurred_at).format('YYYY-MM-DD HH:mm:ss')}</div>
+                        <div>Confidence: {(event.confidence * 100).toFixed(1)}%</div>
                       </div>
                     }
                   />
@@ -166,42 +166,42 @@ const ReviewPanel = () => {
         </Spin>
       </Card>
 
-      {/* 右侧：事件详情和复核 */}
+      {/* Right: Event details and review */}
       <Card
-        title={selectedEvent ? `事件详情 - ${selectedEvent.event_id}` : '请选择事件'}
+        title={selectedEvent ? `Event Details - ${selectedEvent.event_id}` : 'Please select an event'}
         style={{ flex: 1, display: 'flex', flexDirection: 'column' }}
         extra={
           selectedEvent && (
             <Button type="primary" icon={<CheckCircleOutlined />} onClick={handleReview}>
-              复核事件
+              Review Event
             </Button>
           )
         }
       >
         {selectedEvent ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
-            {/* 事件基本信息 */}
-            <Card size="small" title="基本信息">
+            {/* Event basic information */}
+            <Card size="small" title="Basic Information">
               <Space direction="vertical" style={{ width: '100%' }}>
-                <div><strong>事件ID:</strong> {selectedEvent.event_id}</div>
-                <div><strong>发生时间:</strong> {dayjs(selectedEvent.occurred_at).format('YYYY-MM-DD HH:mm:ss')}</div>
-                <div><strong>发生地点:</strong> {selectedEvent.location}</div>
-                <div><strong>预警类型:</strong> <Tag color={getEventTypeColor(selectedEvent.event_type)}>{selectedEvent.event_type}</Tag></div>
-                <div><strong>AI置信度:</strong> {(selectedEvent.confidence * 100).toFixed(1)}%</div>
-                <div><strong>优先级:</strong> <Tag color={getPriorityColor(selectedEvent.priority)}>{selectedEvent.priority}</Tag></div>
+                <div><strong>Event ID:</strong> {selectedEvent.event_id}</div>
+                <div><strong>Occurrence Time:</strong> {dayjs(selectedEvent.occurred_at).format('YYYY-MM-DD HH:mm:ss')}</div>
+                <div><strong>Occurrence Location:</strong> {selectedEvent.location}</div>
+                <div><strong>Alert Type:</strong> <Tag color={getEventTypeColor(selectedEvent.event_type)}>{selectedEvent.event_type}</Tag></div>
+                <div><strong>AI Confidence:</strong> {(selectedEvent.confidence * 100).toFixed(1)}%</div>
+                <div><strong>Priority:</strong> <Tag color={getPriorityColor(selectedEvent.priority)}>{selectedEvent.priority}</Tag></div>
               </Space>
             </Card>
 
-            {/* 视频片段播放器 */}
+            {/* Video clip player */}
             {selectedEvent.video_urls && selectedEvent.video_urls.length > 0 && (
-              <Card size="small" title="视频片段">
+              <Card size="small" title="Video Segments">
                 <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
                   {selectedEvent.video_urls.map((url, index) => (
                     <div key={index} style={{ width: '100%', maxWidth: '400px' }}>
                       <div style={{ marginBottom: '8px' }}>
                         {selectedEvent.video_segments && selectedEvent.video_segments[index] 
-                          ? `片段 ${index + 1}: ${selectedEvent.video_segments[index].description || '关键片段'}`
-                          : `视频 ${index + 1}`
+                          ? `Segment ${index + 1}: ${selectedEvent.video_segments[index].description || 'Key Segment'}`
+                          : `Video ${index + 1}`
                         }
                       </div>
                       <ReactPlayer
@@ -218,9 +218,9 @@ const ReviewPanel = () => {
               </Card>
             )}
 
-            {/* 音频文件 */}
+            {/* Audio files */}
             {selectedEvent.audio_urls && selectedEvent.audio_urls.length > 0 && (
-              <Card size="small" title="音频文件">
+              <Card size="small" title="Audio Files">
                 <Space direction="vertical">
                   {selectedEvent.audio_urls.map((url, index) => (
                     <ReactPlayer
@@ -235,45 +235,45 @@ const ReviewPanel = () => {
             )}
           </div>
         ) : (
-          <Empty description="请从左侧列表选择一个事件进行复核" />
+          <Empty description="Please select an event from the left list for review" />
         )}
       </Card>
 
-      {/* 复核模态框 */}
+      {/* Review modal */}
       <Modal
-        title="事件复核"
+        title="Event Review"
         open={reviewModalVisible}
         onOk={handleSubmitReview}
         onCancel={() => setReviewModalVisible(false)}
-        okText="提交复核"
-        cancelText="取消"
+        okText="Submit Review"
+        cancelText="Cancel"
         width={600}
       >
         <Space direction="vertical" style={{ width: '100%' }} size="large">
           <div>
-            <div style={{ marginBottom: '8px' }}><strong>复核结果:</strong></div>
+            <div style={{ marginBottom: '8px' }}><strong>Review Result:</strong></div>
             <Select
               style={{ width: '100%' }}
-              placeholder="请选择复核结果"
+              placeholder="Please select review result"
               value={reviewResult}
               onChange={setReviewResult}
             >
-              <Option value="确认欺凌">
-                <CheckCircleOutlined style={{ color: 'red' }} /> 确认欺凌
+              <Option value="confirm_bullying">
+                <CheckCircleOutlined style={{ color: 'red' }} /> Confirm Bullying
               </Option>
-              <Option value="确认为嬉闹">
-                <WarningOutlined style={{ color: 'orange' }} /> 确认为嬉闹
+              <Option value="confirm_playful">
+                <WarningOutlined style={{ color: 'orange' }} /> Confirm as Playful
               </Option>
-              <Option value="误报">
-                <CloseCircleOutlined style={{ color: 'green' }} /> 误报
+              <Option value="false_positive">
+                <CloseCircleOutlined style={{ color: 'green' }} /> False Positive
               </Option>
             </Select>
           </div>
           <div>
-            <div style={{ marginBottom: '8px' }}><strong>复核备注:</strong></div>
+            <div style={{ marginBottom: '8px' }}><strong>Review Notes:</strong></div>
             <TextArea
               rows={6}
-              placeholder="请输入复核备注（可选）"
+              placeholder="Enter review notes (optional)"
               value={reviewNotes}
               onChange={(e) => setReviewNotes(e.target.value)}
             />

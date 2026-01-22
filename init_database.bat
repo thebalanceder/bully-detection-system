@@ -1,5 +1,5 @@
 @echo off
-REM 数据库初始化脚本（Windows）
+REM Database initialization script (Windows)
 
 cd /d "%~dp0database"
 python init_db.py

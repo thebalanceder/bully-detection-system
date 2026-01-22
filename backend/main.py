@@ -9,7 +9,7 @@ sys.path.insert(0, str(current_dir))
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="校园欺凌预警系统", version="1.0.0")
+app = FastAPI(title="Campus Bullying Prevention System", version="1.0.0")
 
 # CORS配置
 app.add_middleware(
@@ -42,7 +42,7 @@ except ImportError:
 
 @app.get("/")
 def read_root():
-    return {"message": "校园欺凌预警系统API", "version": "1.0.0"}
+    return {"message": "Campus Bullying Prevention System API", "version": "1.0.0"}
 
 @app.get("/health")
 def health_check():

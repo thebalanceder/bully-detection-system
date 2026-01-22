@@ -36,7 +36,7 @@ const Login = () => {
       }}
     >
       <Card
-        title="校园欺凌预警与处理系统"
+        title="Campus Bullying Prevention and Handling System"
         style={{
           width: 400,
           boxShadow: '0 4px 12px rgba(0,0,0,0.15)',

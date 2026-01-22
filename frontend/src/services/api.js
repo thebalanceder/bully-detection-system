@@ -9,7 +9,7 @@ const api = axios.create({
   },
 });
 
-// 请求拦截器：添加token
+// Request interceptor: add token
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
@@ -23,12 +23,12 @@ api.interceptors.request.use(
   }
 );
 
-// 响应拦截器：处理错误
+// Response interceptor: handle errors
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // token过期，清除token并跳转到登录页
+      // Token expired, clear token and redirect to login page
       localStorage.removeItem('token');
       window.location.href = '/login';
     }
@@ -36,7 +36,7 @@ api.interceptors.response.use(
   }
 );
 
-// 认证相关API
+// Authentication related APIs
 export const login = async (username, password) => {
   const formData = new FormData();
   formData.append('username', username);
@@ -52,7 +52,7 @@ export const getCurrentUser = async () => {
   return api.get('/auth/me');
 };
 
-// 事件相关API
+// Event related APIs
 export const receiveAlert = async (alert, apiKey) => {
   return api.post('/events/alert', alert, {
     params: { api_key: apiKey },
@@ -75,7 +75,7 @@ export const reviewEvent = async (eventId, reviewData) => {
   return api.post(`/events/${eventId}/review`, reviewData);
 };
 
-// 评论相关API
+// Comment related APIs
 export const getEventComments = async (eventId) => {
   return api.get(`/comments/event/${eventId}`);
 };
@@ -84,7 +84,7 @@ export const createComment = async (commentData) => {
   return api.post('/comments', commentData);
 };
 
-// 数据看板API
+// Dashboard APIs
 export const getDashboardStats = async (params = {}) => {
   return api.get('/dashboard/stats', { params });
 };

@@ -78,13 +78,13 @@ Authorization: Bearer {token}
 更新事件信息
 
 ### POST /api/events/{event_id}/review
-复核事件
+Review event
 
-**请求体:**
+**Request Body:**
 ```json
 {
-  "result": "确认欺凌",
-  "notes": "复核备注",
+  "result": "confirm_bullying",
+  "notes": "Review notes",
   "feedback_data": {}
 }
 ```

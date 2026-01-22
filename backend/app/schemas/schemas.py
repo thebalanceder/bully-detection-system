@@ -1,5 +1,5 @@
 """
-Pydantic模型定义（API请求/响应模式）
+Pydantic Model Definitions (API Request/Response Schemas)
 """
 from pydantic import BaseModel, EmailStr, Field
 from typing import Optional, List, Dict, Any
@@ -7,7 +7,7 @@ from datetime import datetime
 from app.models.models import EventStatus, EventType, UserRole
 
 
-# ========== 认证相关 ==========
+# ========== Authentication ==========
 class Token(BaseModel):
     access_token: str
     token_type: str
@@ -46,9 +46,9 @@ class UserResponse(BaseModel):
         from_attributes = True
 
 
-# ========== 事件相关 ==========
+# ========== Event Related ==========
 class AlertMessage(BaseModel):
-    """AI服务器发送的预警消息"""
+    """Alert message sent by AI server"""
     event_id: str
     occurred_at: datetime
     location: str
@@ -102,12 +102,12 @@ class EventResponse(BaseModel):
 
 class EventReviewCreate(BaseModel):
     event_id: int
-    result: str  # "确认欺凌" / "确认为嬉闹" / "误报"
+    result: str  # "Confirm Bullying" / "Confirm Playful" / "False Alarm"
     notes: Optional[str] = None
     feedback_data: Optional[Dict] = {}
 
 
-# ========== 学生相关 ==========
+# ========== Student Related ==========
 class StudentCreate(BaseModel):
     student_id: str
     name: str
@@ -130,10 +130,10 @@ class StudentResponse(BaseModel):
 class EventStudentCreate(BaseModel):
     event_id: int
     student_id: int
-    role: str  # "受害者" / "施害者" / "旁观者"
+    role: str  # "Victim" / "Perpetrator" / "Bystander"
 
 
-# ========== 评论相关 ==========
+# ========== Comment Related ==========
 class CommentCreate(BaseModel):
     event_id: int
     content: str
@@ -151,19 +151,19 @@ class CommentResponse(BaseModel):
         from_attributes = True
 
 
-# ========== 统计相关 ==========
+# ========== Statistics Related ==========
 class DashboardStats(BaseModel):
     total_alerts: int
     false_alarm_rate: float
     events_by_type: Dict[str, int]
     events_by_location: Dict[str, int]
     events_by_time: Dict[str, int]
-    average_processing_time: float  # 小时
+    average_processing_time: float  # Hours
     pending_events: int
     resolved_events: int
 
 
-# ========== 日志相关 ==========
+# ========== Log Related ==========
 class AuditLogResponse(BaseModel):
     id: int
     user_id: int
@@ -178,7 +178,7 @@ class AuditLogResponse(BaseModel):
         from_attributes = True
 
 
-# ========== 传感器相关 ==========
+# ========== Sensor Related ==========
 class SensorReport(BaseModel):
     device_id: str
     location: Optional[str] = None
@@ -203,34 +203,34 @@ class SensorStateResponse(BaseModel):
     updated_at: datetime
 
 
-# ========== 多模态风险相关 ==========
+# ========== Multimodal Risk Related ==========
 class MultimodalScores(BaseModel):
-    """三路模型的风险分（0~1）。缺失可不传。"""
-    video_object: Optional[float] = Field(None, ge=0, le=1, description="YOLO(物品)风险分")
-    video_behavior: Optional[float] = Field(None, ge=0, le=1, description="I3D(行为)风险分")
-    audio: Optional[float] = Field(None, ge=0, le=1, description="VGGish(音频)风险分")
+    """Risk scores from three-stream models (0~1). Optional if missing."""
+    video_object: Optional[float] = Field(None, ge=0, le=1, description="YOLO(Object) Risk Score")
+    video_behavior: Optional[float] = Field(None, ge=0, le=1, description="I3D(Behavior) Risk Score")
+    audio: Optional[float] = Field(None, ge=0, le=1, description="VGGish(Audio) Risk Score")
 
 
 class MultimodalEvidence(BaseModel):
-    """可选证据信息（用于研判/追溯）。"""
+    """Optional evidence info (for review/tracing)."""
     video_urls: Optional[List[str]] = []
     audio_urls: Optional[List[str]] = []
-    objects: Optional[List[str]] = Field(default_factory=list, description="风险物品标签/名称列表")
-    behavior: Optional[str] = Field(None, description="行为标签/名称")
-    audio_event: Optional[str] = Field(None, description="音频事件标签/名称")
-    extra: Optional[Dict[str, Any]] = Field(default_factory=dict, description="其他原始输出/诊断信息")
+    objects: Optional[List[str]] = Field(default_factory=list, description="Risk Object Labels/Names List")
+    behavior: Optional[str] = Field(None, description="Behavior Label/Name")
+    audio_event: Optional[str] = Field(None, description="Audio Event Label/Name")
+    extra: Optional[Dict[str, Any]] = Field(default_factory=dict, description="Other Raw Output/Diagnostic Info")
 
 
 class MultimodalRiskReport(BaseModel):
-    """模型进程/终端上报多模态风险分。"""
+    """Multimodal risk score reported by model process/terminal."""
     device_id: str
     location: Optional[str] = None
     timestamp: Optional[datetime] = None
-    # 目标事件类型：允许一次上报触发多个事件（如火灾+暴力）
-    event_types: List[EventType] = Field(default_factory=list, description="本次上报关联的事件类型列表；为空则由系统按启发式推断")
+    # Target Event Types: Allow one report to trigger multiple events (e.g. fire + violence)
+    event_types: List[EventType] = Field(default_factory=list, description="List of event types associated with this report; inferred by system if empty")
     scores: MultimodalScores
     evidence: Optional[MultimodalEvidence] = None
-    # 是否直接落库创建事件（否则只推送risk_update用于看板/预警预热）
+    # Whether to create event in DB directly (otherwise only push risk_update for dashboard/alert warmup)
     create_events: bool = True
 
 

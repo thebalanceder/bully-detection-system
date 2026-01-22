@@ -1,5 +1,5 @@
 """
-数据模型定义
+Data Models Definition
 """
 from sqlalchemy import Column, Integer, String, DateTime, Float, Text, ForeignKey, Enum as SQLEnum, Boolean, JSON
 from sqlalchemy.orm import relationship
@@ -9,40 +9,40 @@ from app.models.database import Base
 
 
 class EventStatus(str, enum.Enum):
-    """事件状态枚举"""
-    PENDING = "待处理"
-    UNDER_INVESTIGATION = "调查中"
-    PARENT_INTERVIEWED = "已约谈家长"
-    PSYCHOLOGICAL_INTERVENTION = "已心理介入"
-    RESOLVED = "已闭环"
-    FALSE_ALARM = "误报"
+    """Event Status Enum"""
+    PENDING = "Pending"
+    UNDER_INVESTIGATION = "Under Investigation"
+    PARENT_INTERVIEWED = "Parent Interviewed"
+    PSYCHOLOGICAL_INTERVENTION = "Psychological Intervention"
+    RESOLVED = "Resolved"
+    FALSE_ALARM = "False Alarm"
 
 
 class EventType(str, enum.Enum):
-    """预警类型枚举"""
-    FIRE = "火灾"
-    FALL = "跌倒"
-    DANGEROUS_OBJECT = "危险物品"
-    PHYSICAL_CONFLICT = "肢体冲突"
-    ABNORMAL_GATHERING = "异常聚集"
-    VERBAL_BULLYING = "言语欺凌"
-    CYBER_BULLYING = "网络欺凌"
-    ISOLATION = "孤立排挤"
-    OTHER = "其他"
+    """Event Type Enum"""
+    FIRE = "Fire"
+    FALL = "Fall"
+    DANGEROUS_OBJECT = "Dangerous Object"
+    PHYSICAL_CONFLICT = "Physical Conflict"
+    ABNORMAL_GATHERING = "Abnormal Gathering"
+    VERBAL_BULLYING = "Verbal Bullying"
+    CYBER_BULLYING = "Cyber Bullying"
+    ISOLATION = "Isolation"
+    OTHER = "Other"
 
 
 class UserRole(str, enum.Enum):
-    """用户角色枚举"""
-    ADMIN = "管理员"
-    PRINCIPAL = "校领导"
-    PSYCHOLOGIST = "心理老师"
-    CLASS_TEACHER = "班主任"
-    TEACHER = "普通教师"
-    SECURITY = "安保人员"
+    """User Role Enum"""
+    ADMIN = "Admin"
+    PRINCIPAL = "Principal"
+    PSYCHOLOGIST = "Psychologist"
+    CLASS_TEACHER = "Class Teacher"
+    TEACHER = "Teacher"
+    SECURITY = "Security"
 
 
 class User(Base):
-    """用户表"""
+    """User Table"""
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -51,13 +51,13 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     full_name = Column(String(100), nullable=False)
     role = Column(SQLEnum(UserRole), nullable=False)
-    department = Column(String(100))  # 所属部门/班级
-    responsible_areas = Column(JSON, default=list)  # 负责区域列表
+    department = Column(String(100))  # Department/Class
+    responsible_areas = Column(JSON, default=list)  # List of responsible areas
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    # 关系
+    # Relationships
     reviewed_events = relationship("EventReview", back_populates="reviewer")
     created_events = relationship("Event", foreign_keys="Event.created_by", back_populates="creator")
     comments = relationship("EventComment", back_populates="author")
@@ -65,56 +65,56 @@ class User(Base):
 
 
 class Student(Base):
-    """学生表"""
+    """Student Table"""
     __tablename__ = "students"
 
     id = Column(Integer, primary_key=True, index=True)
-    student_id = Column(String(50), unique=True, index=True, nullable=False)  # 学号
+    student_id = Column(String(50), unique=True, index=True, nullable=False)  # Student ID
     name = Column(String(100), nullable=False)
-    class_name = Column(String(50))  # 班级
-    grade = Column(String(20))  # 年级
-    contact_info = Column(JSON)  # 联系方式
+    class_name = Column(String(50))  # Class
+    grade = Column(String(20))  # Grade
+    contact_info = Column(JSON)  # Contact Info
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    # 关系
+    # Relationships
     involved_events = relationship("EventStudent", back_populates="student")
 
 
 class Event(Base):
-    """预警事件表"""
+    """Alert Event Table"""
     __tablename__ = "events"
 
     id = Column(Integer, primary_key=True, index=True)
-    event_id = Column(String(50), unique=True, index=True, nullable=False)  # 事件唯一ID
-    occurred_at = Column(DateTime, nullable=False)  # 发生时间
-    location = Column(String(200), nullable=False)  # 发生地点
-    event_type = Column(SQLEnum(EventType), nullable=False)  # 预警类型
-    confidence = Column(Float, nullable=False)  # AI置信度 0-1
+    event_id = Column(String(50), unique=True, index=True, nullable=False)  # Event Unique ID
+    occurred_at = Column(DateTime, nullable=False)  # Occurred At
+    location = Column(String(200), nullable=False)  # Location
+    event_type = Column(SQLEnum(EventType), nullable=False)  # Alert Type
+    confidence = Column(Float, nullable=False)  # AI Confidence 0-1
     
-    # 媒体资源
-    video_urls = Column(JSON, default=list)  # 视频片段URL列表
-    audio_urls = Column(JSON, default=list)  # 音频文件路径列表
-    video_segments = Column(JSON, default=dict)  # 关键片段（前10秒、中段、后10秒等）
+    # Media Resources
+    video_urls = Column(JSON, default=list)  # Video Segment URL List
+    audio_urls = Column(JSON, default=list)  # Audio File Path List
+    video_segments = Column(JSON, default=dict)  # Key Segments (First 10s, middle, last 10s, etc.)
     
-    # 处理状态
+    # Processing Status
     status = Column(SQLEnum(EventStatus), default=EventStatus.PENDING)
-    priority = Column(Integer, default=5)  # 优先级 1-10
+    priority = Column(Integer, default=5)  # Priority 1-10
     
-    # 关联信息
-    created_by = Column(Integer, ForeignKey("users.id"))  # 创建者（AI系统）
-    reviewed_by = Column(Integer, ForeignKey("users.id"), nullable=True)  # 复核者
-    reviewed_at = Column(DateTime, nullable=True)  # 复核时间
+    # Related Info
+    created_by = Column(Integer, ForeignKey("users.id"))  # Creator (AI System)
+    reviewed_by = Column(Integer, ForeignKey("users.id"), nullable=True)  # Reviewer
+    reviewed_at = Column(DateTime, nullable=True)  # Review Time
     
-    # 复核结果
-    review_result = Column(String(50), nullable=True)  # "确认欺凌" / "确认为嬉闹" / "误报"
-    review_notes = Column(Text, nullable=True)  # 复核备注
+    # Review Result
+    review_result = Column(String(50), nullable=True)  # "Confirm Bullying" / "Confirm Playful" / "False Alarm"
+    review_notes = Column(Text, nullable=True)  # Review Notes
     
-    # 元数据
-    event_metadata = Column(JSON, default=dict)  # 其他元数据
+    # Metadata
+    event_metadata = Column(JSON, default=dict)  # Other Metadata
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    # 关系
+    # Relationships
     creator = relationship("User", foreign_keys=[created_by], back_populates="created_events")
     reviews = relationship("EventReview", back_populates="event")
     students = relationship("EventStudent", back_populates="event")
@@ -123,56 +123,56 @@ class Event(Base):
 
 
 class EventStudent(Base):
-    """事件-学生关联表"""
+    """Event-Student Association Table"""
     __tablename__ = "event_students"
 
     id = Column(Integer, primary_key=True, index=True)
     event_id = Column(Integer, ForeignKey("events.id"), nullable=False)
     student_id = Column(Integer, ForeignKey("students.id"), nullable=False)
-    role = Column(String(50))  # "受害者" / "施害者" / "旁观者"
+    role = Column(String(50))  # "Victim" / "Perpetrator" / "Bystander"
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    # 关系
+    # Relationships
     event = relationship("Event", back_populates="students")
     student = relationship("Student", back_populates="involved_events")
 
 
 class EventReview(Base):
-    """事件复核记录表"""
+    """Event Review Record Table"""
     __tablename__ = "event_reviews"
 
     id = Column(Integer, primary_key=True, index=True)
     event_id = Column(Integer, ForeignKey("events.id"), nullable=False)
     reviewer_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    result = Column(String(50), nullable=False)  # "确认欺凌" / "确认为嬉闹" / "误报"
+    result = Column(String(50), nullable=False)  # "Confirm Bullying" / "Confirm Playful" / "False Alarm"
     notes = Column(Text, nullable=True)
-    feedback_data = Column(JSON, default=dict)  # 反馈给AI训练集的数据
+    feedback_data = Column(JSON, default=dict)  # Feedback data for AI training set
     reviewed_at = Column(DateTime, default=datetime.utcnow)
 
-    # 关系
+    # Relationships
     event = relationship("Event", back_populates="reviews")
     reviewer = relationship("User", back_populates="reviewed_events")
 
 
 class ProcessLog(Base):
-    """处理流程日志表"""
+    """Process Log Table"""
     __tablename__ = "process_logs"
 
     id = Column(Integer, primary_key=True, index=True)
     event_id = Column(Integer, ForeignKey("events.id"), nullable=False)
-    action = Column(String(100), nullable=False)  # 操作类型
+    action = Column(String(100), nullable=False)  # Action Type
     old_status = Column(String(50), nullable=True)
     new_status = Column(String(50), nullable=True)
     operator_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     description = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    # 关系
+    # Relationships
     event = relationship("Event", back_populates="process_logs")
 
 
 class EventComment(Base):
-    """事件评论/留言表（内部沟通）"""
+    """Event Comment Table (Internal Communication)"""
     __tablename__ = "event_comments"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -182,25 +182,25 @@ class EventComment(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    # 关系
+    # Relationships
     event = relationship("Event", back_populates="comments")
     author = relationship("User", back_populates="comments")
 
 
 class AuditLog(Base):
-    """审计日志表（操作追溯）"""
+    """Audit Log Table (Operation Trace)"""
     __tablename__ = "audit_logs"
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    action = Column(String(100), nullable=False)  # 操作类型
-    resource_type = Column(String(50), nullable=False)  # 资源类型（event, student等）
-    resource_id = Column(Integer, nullable=True)  # 资源ID
+    action = Column(String(100), nullable=False)  # Action Type
+    resource_type = Column(String(50), nullable=False)  # Resource Type (event, student, etc.)
+    resource_id = Column(Integer, nullable=True)  # Resource ID
     ip_address = Column(String(50))
     user_agent = Column(String(255))
-    details = Column(JSON, default=dict)  # 操作详情
+    details = Column(JSON, default=dict)  # Operation Details
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    # 关系
+    # Relationships
     user = relationship("User", back_populates="audit_logs")
 

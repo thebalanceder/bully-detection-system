@@ -249,9 +249,9 @@ async def review_event(
     event.review_result = review.result
     event.review_notes = review.notes
     
-    if review.result == "误报":
+    if review.result == "false_positive":
         event.status = EventStatus.FALSE_ALARM
-    elif review.result == "确认欺凌":
+    elif review.result == "confirm_bullying":
         event.status = EventStatus.UNDER_INVESTIGATION
     
     db.add(event_review)

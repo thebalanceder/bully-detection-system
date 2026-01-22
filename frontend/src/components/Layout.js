@@ -102,7 +102,7 @@ const Layout = () => {
             fontWeight: 'bold',
           }}
         >
-          {collapsed ? '防欺凌' : '校园欺凌预警系统'}
+          {collapsed ? 'Anti-Bullying' : 'Campus Bullying Prevention System'}
         </div>
         <Menu
           theme="dark"
@@ -124,7 +124,7 @@ const Layout = () => {
           }}
         >
           <div style={{ fontSize: 20, fontWeight: 'bold' }}>
-            校园欺凌预警与处理系统
+            Campus Bullying Prevention and Handling System
           </div>
           <Space size="large">
             <Badge count={unreadAlertsCount} size="small">
